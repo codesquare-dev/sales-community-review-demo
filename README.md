@@ -1,36 +1,58 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 세일즈보드 — 영업인 커뮤니티 & 회사 리뷰 플랫폼 (데모)
 
-## Getting Started
+영업 직무 종사자를 위한 **커뮤니티 + 회사 리뷰** 플랫폼의 화면 흐름을 실제로 눌러볼 수 있게 구현한 포트폴리오 데모입니다. 커뮤니티 서비스의 핵심 화면(메인 큐레이션 / 질문답변 + AI 자동답변 / 회사 별점 리뷰 / 관리자 백오피스)을 동작하는 형태로 재현했습니다.
 
-First, run the development server:
+> 본 저장소는 기능 시연을 위한 데모이며, 게시글·회사·리뷰·회원 정보는 모두 가상의 예시 데이터입니다. 실제 서비스가 아닙니다.
+
+## 핵심 기능
+
+- **메인 큐레이션 홈** — 실시간 인기글, 오늘 많이 본 회사(별점 랭킹), 실적 인증, 오늘의 노하우를 카드 섹션으로 큐레이션. 반응형 그리드.
+- **질문답변 게시판 + AI 자동답변 (핵심)** — 질문을 등록하면 몇 초 뒤 AI가 자동으로 답변을 다는 과정을 타이핑 연출로 재현. "빈 게시판을 AI가 먼저 채워 이탈을 막는" 초기 유입(cold-start) 대응 시나리오를 눈으로 보여줍니다.
+- **회사 리뷰 보드** — 회사 검색/선택 → 항목별 별점(연봉·복지 / 워라밸 / 사내문화 / 성장·비전) + 익명 리뷰 작성 → **회사별 평균 별점 통계 카드**와 리뷰 리스트. 작성한 리뷰는 브라우저 `localStorage`에 저장되어 평균 통계에 즉시 반영됩니다.
+- **관리자 백오피스 1페이지** — 회원 등급(뱃지) 승인/반려, 회사정보 엑셀 일괄 업로드 자리, 게시글 신고 모니터링 및 블라인드 토글.
+- **모바일 반응형** — 커뮤니티는 모바일 유입 비중이 커, 모바일 뷰까지 깨짐 없이 대응했습니다.
+
+## AI 자동답변 구현 방식
+
+이 데모는 **공개 배포 시 API 키가 노출되지 않도록** 실제 OpenAI 호출 대신, 질문 키워드에 맞는 준비된 답변을 몇 초 뒤 타이핑 효과로 노출하는 방식으로 UX를 재현했습니다(`lib/mock.ts`의 `aiAnswerPool`).
+
+실제 서비스에서는 이 연출 자리에 다음 파이프라인을 넣습니다. 질문이 등록되면 서버가 먼저 DB에 질문을 저장하고 즉시 응답을 반환한 뒤, 백그라운드 작업(예: 큐/워커 또는 서버리스 함수)에서 **서버사이드**로 OpenAI Chat Completions API(`gpt-4o-mini` 등)를 호출합니다. API 키는 서버 환경변수(`OPENAI_API_KEY`)로만 관리하여 클라이언트에 노출되지 않게 하고, 생성된 답변을 답변 테이블에 insert한 뒤 클라이언트로 실시간 반영(폴링 또는 웹소켓)합니다. 이렇게 하면 사용자는 "질문을 올리면 1~2분 내 AI가 답을 단다"는 동일한 경험을 얻으면서, 키 노출·비용 제어·실패 재시도를 서버에서 안전하게 다룰 수 있습니다.
+
+## 기술 스택
+
+- **Next.js 16** (App Router) + **React 19** + **TypeScript**
+- **Tailwind CSS v4** — 커스텀 컬러 토큰·타이포 위계로 일관된 디자인 시스템 구성
+- 상태는 클라이언트 컴포넌트 + `localStorage`로 관리 (별도 백엔드 없이 동작하는 데모)
+
+## 실행 방법
+
+Node.js 20.9 이상이 필요합니다.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev      # 개발 서버 (http://localhost:3000)
+npm run build    # 프로덕션 빌드
+npm start        # 프로덕션 서버 실행
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## 화면 구성
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| 경로 | 화면 |
+| --- | --- |
+| `/` | 메인 큐레이션 홈 |
+| `/qna` | 질문답변 게시판 + AI 자동답변 |
+| `/reviews` | 회사 리뷰 보드 (별점·평균 통계) |
+| `/admin` | 관리자 백오피스 |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## 프로젝트 구조
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```
+app/
+  layout.tsx        # 공통 레이아웃(헤더·푸터·폰트)
+  page.tsx          # 메인 큐레이션 홈
+  qna/page.tsx      # 질문답변 + AI 자동답변
+  reviews/page.tsx  # 회사 리뷰 보드
+  admin/page.tsx    # 관리자 백오피스
+components/          # 헤더·푸터·별점·등급 뱃지 등 공용 컴포넌트
+lib/mock.ts         # 데모용 mock 데이터 (실제 서비스에서는 API/DB로 대체)
+```
